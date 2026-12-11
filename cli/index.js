@@ -318,8 +318,6 @@ bat.command("screenshots").option("--android-only").option("--ios-only").action(
   await require("../tools/batch").batchScreenshots(opts.iosOnly ? "ios" : "android");
 });
 
-program.parse(process.argv);
-
 // ── reviews ───────────────────────────────────────────────────
 const rev = program.command("reviews").description("AI-powered review responder");
 rev.command("respond <app-id>").option("--rating <n>", "Max star rating to respond to", "3").action(async (id, opts) => {
@@ -341,3 +339,6 @@ stats.command("export").option("--csv").action(async (opts) => {
   const { exportToCSV } = require("../tools/analytics");
   if (opts.csv) await exportToCSV();
 });
+
+// Parse last: commands registered after parse() are never reachable
+program.parse(process.argv);

@@ -1,4 +1,4 @@
-const { execSync, spawnSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 
@@ -20,17 +20,15 @@ function screenshotsAndroid(config, outputDir) {
       throw new Error(`Screenshot script not found: ${scriptPath}`);
     }
     console.log(`[Android] Running screenshot script: ${scriptPath}`);
-    execSync(`bash "${scriptPath}" "${outputDir}"`, { stdio: "inherit" });
+    execFileSync("bash", [scriptPath, outputDir], { stdio: "inherit" });
   } else {
     // Generic fallback: launch app + capture one screenshot
     const pkg = config.android.package;
     console.log(`[Android] Launching ${pkg} and capturing screenshot...`);
-    execSync(`adb shell am start -n ${pkg}/.MainActivity`, { stdio: "inherit" });
+    execFileSync("adb", ["shell", "am", "start", "-n", `${pkg}/.MainActivity`], { stdio: "inherit" });
     sleep(3000);
-    execSync(`adb exec-out screencap -p > "${path.join(outputDir, "screen1.png")}"`, {
-      stdio: "inherit",
-      shell: true,
-    });
+    const png = execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 * 1024 * 1024 });
+    fs.writeFileSync(path.join(outputDir, "screen1.png"), png);
   }
 
   const shots = fs.readdirSync(outputDir).filter((f) => f.endsWith(".png"));
@@ -52,7 +50,7 @@ function screenshotsIOS(config, outputDir) {
       throw new Error(`Screenshot script not found: ${scriptPath}`);
     }
     console.log(`[iOS] Running screenshot script: ${scriptPath}`);
-    execSync(`bash "${scriptPath}" "${outputDir}"`, { stdio: "inherit" });
+    execFileSync("bash", [scriptPath, outputDir], { stdio: "inherit" });
   } else {
     // Generic fallback: boot simulator + launch + screenshot
     const devices = config.ios.devices || ["iPhone 15 Pro"];
@@ -60,15 +58,16 @@ function screenshotsIOS(config, outputDir) {
 
     for (const device of devices) {
       console.log(`[iOS] Booting simulator: ${device}`);
-      execSync(`xcrun simctl boot "${device}" 2>/dev/null || true`, { stdio: "inherit" });
+      // boot fails when the device is already booted; that is fine
+      try { execFileSync("xcrun", ["simctl", "boot", device], { stdio: "ignore" }); } catch (_) {}
       sleep(3000);
 
-      execSync(`xcrun simctl launch booted "${bundleId}"`, { stdio: "inherit" });
+      execFileSync("xcrun", ["simctl", "launch", "booted", bundleId], { stdio: "inherit" });
       sleep(3000);
 
       const safeName = device.replace(/[\s()]/g, "_");
       const shotPath = path.join(outputDir, `${safeName}_screen1.png`);
-      execSync(`xcrun simctl io booted screenshot "${shotPath}"`, { stdio: "inherit" });
+      execFileSync("xcrun", ["simctl", "io", "booted", "screenshot", shotPath], { stdio: "inherit" });
 
       console.log(`[iOS] Screenshot saved: ${shotPath}`);
     }

@@ -1,4 +1,4 @@
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 
@@ -27,35 +27,32 @@ function buildIOS(config) {
 
   // Ensure signing certs are available via fastlane match
   console.log(`[iOS] Syncing certificates via fastlane match...`);
-  execSync(
-    `fastlane match appstore \
-      --app_identifier ${config.ios.bundleId} \
-      --git_url $MATCH_GIT_URL \
-      --readonly true`,
+  execFileSync(
+    "fastlane",
+    ["match", "appstore", "--app_identifier", config.ios.bundleId, "--git_url", process.env.MATCH_GIT_URL || "", "--readonly", "true"],
     { stdio: "inherit" }
   );
 
   console.log(`[iOS] Archiving ${config.name}...`);
-  execSync(
-    `xcodebuild \
-      -workspace "${workspace}" \
-      -scheme "${scheme}" \
-      -configuration Release \
-      -archivePath "${archivePath}" \
-      -destination "generic/platform=iOS" \
-      clean archive`,
+  execFileSync(
+    "xcodebuild",
+    [
+      "-workspace", workspace,
+      "-scheme", scheme,
+      "-configuration", "Release",
+      "-archivePath", archivePath,
+      "-destination", "generic/platform=iOS",
+      "clean", "archive",
+    ],
     { stdio: "inherit" }
   );
 
   // Export archive to IPA
   const exportPlistPath = generateExportPlist(config, exportPath);
   console.log(`[iOS] Exporting IPA...`);
-  execSync(
-    `xcodebuild \
-      -exportArchive \
-      -archivePath "${archivePath}" \
-      -exportOptionsPlist "${exportPlistPath}" \
-      -exportPath "${exportPath}"`,
+  execFileSync(
+    "xcodebuild",
+    ["-exportArchive", "-archivePath", archivePath, "-exportOptionsPlist", exportPlistPath, "-exportPath", exportPath],
     { stdio: "inherit" }
   );
 
