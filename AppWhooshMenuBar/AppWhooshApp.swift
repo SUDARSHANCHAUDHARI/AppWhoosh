@@ -207,7 +207,7 @@ struct AppWhooshPanel: View {
                     Image(systemName: "tray").font(.system(size: 28)).foregroundColor(.secondary)
                     Text("No apps registered").font(.system(size: 13)).foregroundColor(.secondary)
                     Text("Set CLI path in Settings → appwhoosh config add")
-                        .font(.system(size: 11)).foregroundColor(.tertiary).multilineTextAlignment(.center)
+                        .font(.system(size: 11)).foregroundStyle(.tertiary).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(40)
             } else {
@@ -493,7 +493,8 @@ class AppWhooshViewModel: ObservableObject {
 
         Task {
             state.appendLog("$ appwhoosh \(args)")
-            let result = await Task.detached(priority: .userInitiated) { self.shell("node \(self.state.cliPath) \(args) 2>&1") }.value
+            let cliPath = state.cliPath
+            let result = await Task.detached(priority: .userInitiated) { self.shell("node \(cliPath) \(args) 2>&1") }.value
             state.appendLog(result)
             let ok = !result.lowercased().contains("error") && !result.lowercased().contains("failed")
             state.currentStep = ok ? .done : .failed
@@ -507,7 +508,8 @@ class AppWhooshViewModel: ObservableObject {
 
     func runAI(_ message: String) {
         guard !message.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        runCLI("ask \"\(message)\"")
+        // Single-quote for zsh so a " or $ in the message is passed as text, not run as shell
+        runCLI("ask '\(message.replacingOccurrences(of: "'", with: "'\\''"))'")
     }
 
     private func lastRelease(_ appId: String) -> String? {
@@ -531,7 +533,8 @@ class AppWhooshViewModel: ObservableObject {
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
     }
 
-    func shell(_ cmd: String) -> String {
+    // nonisolated: it touches no actor state and runs from a detached task off the main thread
+    nonisolated func shell(_ cmd: String) -> String {
         let t = Process(); let p = Pipe()
         t.standardOutput = p; t.standardError = p
         t.launchPath = "/bin/zsh"; t.arguments = ["-c", ". ~/.zshrc 2>/dev/null; . ~/.zprofile 2>/dev/null; \(cmd)"]

@@ -1,6 +1,6 @@
 "use strict";
 
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const fs           = require("fs");
 const path         = require("path");
 const logger       = require("./logger");
@@ -31,19 +31,18 @@ function createKeystore(appId) {
 
   fs.mkdirSync(path.dirname(ksPath), { recursive: true });
 
-  const cmd = [
-    "keytool -genkey -v",
-    `-keystore "${ksPath}"`,
-    `-alias "${alias}"`,
-    `-keyalg RSA`,
-    `-keysize 2048`,
-    `-validity 10000`,
-    `-storepass "${storePass}"`,
-    `-keypass "${keyPass}"`,
-    `-dname "CN=SudarshanTechLabs, OU=Bangkok, O=SudarshanTechLabs, L=Bangkok, ST=Bangkok, C=TH"`,
-  ].join(" ");
-
-  execSync(cmd, { stdio: "pipe" });
+  // :env makes keytool read the passwords from the environment, so they stay off argv and out of a shell
+  execFileSync("keytool", [
+    "-genkey", "-v",
+    "-keystore", ksPath,
+    "-alias", alias,
+    "-keyalg", "RSA",
+    "-keysize", "2048",
+    "-validity", "10000",
+    "-storepass:env", "KEYSTORE_PASSWORD",
+    "-keypass:env", "KEYSTORE_KEY_PASSWORD",
+    "-dname", "CN=SudarshanTechLabs, OU=Bangkok, O=SudarshanTechLabs, L=Bangkok, ST=Bangkok, C=TH",
+  ], { stdio: "pipe" });
   logger.success(`Keystore created: ${ksPath}`);
   return ksPath;
 }
@@ -53,7 +52,6 @@ function verifyKeystore(appId) {
   const config    = loadAppConfig(appId);
   const alias     = config.android.keystoreAlias;
   const ksPath    = resolveKeystorePath(alias);
-  const storePass = process.env.KEYSTORE_PASSWORD;
 
   logger.info(`Checking keystore for ${appId} (alias: ${alias})...`);
 
@@ -64,8 +62,9 @@ function verifyKeystore(appId) {
   }
 
   try {
-    const out = execSync(
-      `keytool -list -keystore "${ksPath}" -alias "${alias}" -storepass "${storePass}" 2>&1`,
+    const out = execFileSync(
+      "keytool",
+      ["-list", "-keystore", ksPath, "-alias", alias, "-storepass:env", "KEYSTORE_PASSWORD"],
       { stdio: "pipe" }
     ).toString();
 

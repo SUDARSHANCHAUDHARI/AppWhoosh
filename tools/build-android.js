@@ -1,4 +1,4 @@
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const { resolveKeystorePath } = require("./config");
@@ -29,12 +29,16 @@ function buildAndroid(config) {
 
   console.log(`[Android] Building ${config.name} → ${buildTask}`);
 
-  execSync(
-    `./gradlew clean ${buildTask} \
-      -Pandroid.injected.signing.store.file=${keystorePath} \
-      -Pandroid.injected.signing.store.password=${keystorePass} \
-      -Pandroid.injected.signing.key.alias=${alias} \
-      -Pandroid.injected.signing.key.password=${keyPass}`,
+  // argv, not a shell string: a password with spaces or $ would break the command or run as shell
+  execFileSync(
+    path.join(androidPath, "gradlew"),
+    [
+      "clean", buildTask,
+      `-Pandroid.injected.signing.store.file=${keystorePath}`,
+      `-Pandroid.injected.signing.store.password=${keystorePass}`,
+      `-Pandroid.injected.signing.key.alias=${alias}`,
+      `-Pandroid.injected.signing.key.password=${keyPass}`,
+    ],
     { cwd: androidPath, stdio: "inherit" }
   );
 

@@ -1,4 +1,4 @@
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -17,14 +17,18 @@ function deployAndroid(config, aabPath) {
 
   console.log(`[Android] Deploying ${config.name} to Play Store (track: ${track})...`);
 
-  execSync(
-    `fastlane supply \
-      --package_name "${config.android.package}" \
-      --track "${track}" \
-      --aab "${aabPath}" \
-      --metadata_path "${metadataPath}" \
-      --json_key "${jsonKeyPath}" \
-      --skip_upload_apk true`,
+  // argv, not a shell string: aabPath can come from the AI agent's tool input
+  execFileSync(
+    "fastlane",
+    [
+      "supply",
+      "--package_name", config.android.package,
+      "--track", track,
+      "--aab", aabPath,
+      "--metadata_path", metadataPath,
+      "--json_key", jsonKeyPath,
+      "--skip_upload_apk", "true",
+    ],
     { stdio: "inherit" }
   );
 
@@ -50,15 +54,18 @@ function deployIOS(config, ipaPath) {
 
   console.log(`[iOS] Deploying ${config.name} to App Store Connect...`);
 
-  execSync(
-    `fastlane deliver \
-      --ipa "${ipaPath}" \
-      --app_identifier "${config.ios.bundleId}" \
-      --metadata_path "${metadataPath}" \
-      --api_key_path "${keyPath}" \
-      --submit_for_review ${submitForReview} \
-      --skip_binary_upload false \
-      --force`,
+  execFileSync(
+    "fastlane",
+    [
+      "deliver",
+      "--ipa", ipaPath,
+      "--app_identifier", config.ios.bundleId,
+      "--metadata_path", metadataPath,
+      "--api_key_path", keyPath,
+      "--submit_for_review", submitForReview,
+      "--skip_binary_upload", "false",
+      "--force",
+    ],
     { stdio: "inherit" }
   );
 

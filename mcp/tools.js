@@ -12,7 +12,7 @@ const { getCurrentVersion, bumpVersion } = require("../tools/version");
 const { printASOReport, researchKeywords } = require("../tools/aso");
 const history = require("../tools/history");
 const path    = require("path");
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 
 const BUILD_OUT = process.env.BUILD_OUTPUT_DIR || "/tmp/appwhoosh-builds";
 
@@ -284,7 +284,7 @@ const TOOLS = [
       } else {
         url = "https://appstoreconnect.apple.com";
       }
-      try { execSync(`open "${url}"`); } catch (_) {}
+      try { execFileSync("open", [url]); } catch (_) {}
       return { success: true, url };
     },
   },
