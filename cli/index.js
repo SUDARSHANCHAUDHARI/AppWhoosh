@@ -8,7 +8,7 @@ const program     = new Command();
 program
   .name("appwhoosh")
   .description("⚡ AppWhoosh — Ship your apps. Whoosh.\nAI-powered release pipeline for Android + iOS on macOS.")
-  .version("1.0.0");
+  .version(require("../package.json").version);
 
 // ── ask ───────────────────────────────────────────────────────
 program
