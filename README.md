@@ -1,6 +1,6 @@
 # AppWhoosh
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-1.0.4-blue.svg)](package.json)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-339933.svg)](https://nodejs.org/)
 [![macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://www.apple.com/macos/)
 [![Release](https://img.shields.io/badge/release-POC%20internal%20tool-orange.svg)](RELEASE_MEMORY.md)
